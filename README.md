@@ -4,6 +4,10 @@ A small Python tool that checks an expense receipt against a claim policy and de
 
 It is built on my invoice extractor. Google Gemini reads the receipt. The decision is made by plain rules in code that anyone can read and change, not by the model.
 
+**Live demo:** https://expense-claim-checker.onrender.com
+
+It runs on a free server, so the first visit after a quiet spell can take about a minute. You need your own Gemini API key; the page shows how to get a free one. Use the samples or made-up receipts.
+
 ## What it does
 
 - Reads `.txt`, `.pdf`, `.png`, `.jpg` and `.webp` receipts and works out vendor, date, items, totals and category
