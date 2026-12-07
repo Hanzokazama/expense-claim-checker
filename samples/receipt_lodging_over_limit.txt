@@ -1,0 +1,11 @@
+HOTEL LAKEVIEW, Coimbatore
+Folio No: HL-20931
+Date: 2026-11-28
+Currency: INR
+
+Description                 Qty    Rate      Amount
+Deluxe room (per night)       2    5500.00   11000.00
+
+Subtotal                                    11000.00
+GST 12%                                      1320.00
+TOTAL                                       12320.00

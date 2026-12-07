@@ -1,0 +1,11 @@
+PAGETURN BOOKS & STATIONERY
+Invoice: PB-55310
+Date: 2026-10-15
+Currency: INR
+
+Notebook A5            5    120.00    600.00
+Gel pens              10     25.00    250.00
+
+Subtotal                             850.00
+GST 18%                              153.00
+Total                               1003.00

@@ -1,0 +1,17 @@
+# Render Blueprint: Render reads this file when you connect the repo.
+# GEMINI_API_KEY is left out on purpose: visitors paste their own key on the page.
+services:
+  - type: web
+    name: expense-claim-checker
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn claim_checker.api:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.8"
+      - key: DEMO_MODE
+        value: "1"
+      - key: MAX_UPLOAD_MB
+        value: "5"

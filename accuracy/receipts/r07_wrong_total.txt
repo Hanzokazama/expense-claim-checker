@@ -1,0 +1,11 @@
+OFFICE MART
+Bill No: OM-20877
+Date: 2026-12-02
+Currency: INR
+
+Stapler                1    350.00    350.00
+A4 paper ream          2    290.00    580.00
+
+Subtotal                             930.00
+GST 18%                              167.40
+TOTAL                               1170.40

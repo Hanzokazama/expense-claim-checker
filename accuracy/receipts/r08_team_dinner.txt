@@ -1,0 +1,11 @@
+THE BAY GRILL
+Besant Nagar, Chennai
+Bill No: BG-6620    Date: 2026-11-30
+Currency: INR
+
+Dinner set menu        4    450.00   1800.00
+Soft drinks            4     60.00    240.00
+
+Subtotal                            2040.00
+GST 5%                               102.00
+Total                               2142.00

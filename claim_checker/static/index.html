@@ -1,0 +1,1113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Expense Claim Checker</title>
+<style>
+  :root {
+    --page: #f6f6f3; --panel: #fff; --line: #dcdcd5; --line-soft: #ececE6;
+    --ink: #1c1f24; --muted: #63676f; --accent: #1f4e79; --accent-soft: #e9f0f7;
+    --approved: #2d6a39; --approved-soft: #eaf3ec;
+    --review: #8a5800; --review-soft: #fbf3e2;
+    --rejected: #98291b; --rejected-soft: #f8e9e6;
+    --mono: Consolas, "Cascadia Mono", "Courier New", monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 "Segoe UI", system-ui, -apple-system, sans-serif; background: var(--page); color: var(--ink); }
+  button, input, select { font: inherit; color: inherit; }
+  [hidden] { display: none !important; }
+  .num, .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  .num { text-align: right; white-space: nowrap; }
+  .muted { color: var(--muted); }
+
+  /* App frame: sidebar on wide screens, top bar on narrow ones */
+  .app { display: grid; grid-template-columns: 220px minmax(0, 1fr); min-height: 100vh; }
+  .sidebar { background: #fff; border-right: 1px solid var(--line); padding: 18px 0; position: sticky; top: 0; height: 100vh; }
+  .product { padding: 0 18px 16px; border-bottom: 1px solid var(--line-soft); }
+  .product b { display: block; font-size: 15px; }
+  .product span { font-size: 12px; color: var(--muted); }
+  .nav { list-style: none; margin: 12px 0 0; padding: 0; }
+  .nav button { width: 100%; text-align: left; background: none; border: 0; border-left: 3px solid transparent; padding: 9px 15px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+  .nav button:hover { background: #f4f5f2; }
+  .nav button[aria-current=page] { border-left-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .count { font-family: var(--mono); font-size: 12px; background: var(--review-soft); color: var(--review); padding: 0 6px; border-radius: 3px; }
+  .count:empty { display: none; }
+  .sidebar-note { margin: 18px; padding-top: 14px; border-top: 1px solid var(--line-soft); font-size: 12px; color: var(--muted); }
+
+  .content { padding: 22px 28px 40px; max-width: 1240px; width: 100%; }
+  .view-head { display: flex; justify-content: space-between; align-items: end; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+  .view-head h1 { font-size: 19px; margin: 0; font-weight: 600; }
+  .view-head p { margin: 2px 0 0; color: var(--muted); }
+
+  /* Summary strip */
+  .summary { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border: 1px solid var(--line); background: #fff; margin-bottom: 18px; }
+  .summary div { padding: 10px 14px; border-right: 1px solid var(--line-soft); }
+  .summary div:last-child { border-right: 0; }
+  .summary small { display: block; color: var(--muted); font-size: 12px; }
+  .summary b { font-family: var(--mono); font-size: 18px; font-weight: 600; }
+
+  /* Panels and sections */
+  .panel { background: var(--panel); border: 1px solid var(--line); }
+  .panel + .panel { margin-top: 16px; }
+  .panel-head { padding: 10px 14px; border-bottom: 1px solid var(--line-soft); display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .panel-head h2 { font-size: 13px; margin: 0; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 600; }
+  .panel-body { padding: 14px; }
+  .panel-head h2.claim-id { text-transform: none; letter-spacing: 0; font-family: var(--mono); color: var(--ink); }
+  .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 16px; margin-top: 16px; align-items: start; }
+
+  /* Form controls */
+  .form-row { display: grid; grid-template-columns: 140px minmax(0, 1fr) 200px auto; gap: 12px; align-items: end; }
+  label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+  input[type=text], input[type=number], select { width: 100%; padding: 7px 9px; border: 1px solid #c9cac2; border-radius: 3px; background: #fff; }
+  input:focus, select:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
+  .file-pick { display: flex; border: 1px solid #c9cac2; border-radius: 3px; background: #fff; min-width: 0; }
+  .file-pick button { border: 0; border-right: 1px solid #c9cac2; background: #f4f4f0; padding: 7px 12px; cursor: pointer; white-space: nowrap; }
+  .file-pick span { padding: 7px 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+  .file-pick.has-file span { color: var(--ink); }
+  .file-pick.over { border-color: var(--accent); background: var(--accent-soft); }
+  .btn { border: 1px solid var(--accent); background: var(--accent); color: #fff; border-radius: 3px; padding: 7px 16px; cursor: pointer; font-weight: 600; white-space: nowrap; }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  .btn.plain { background: #fff; color: var(--ink); border-color: #c9cac2; font-weight: 500; }
+  .btn.approve { background: var(--approved); border-color: var(--approved); }
+  .btn.reject { background: var(--rejected); border-color: var(--rejected); }
+  .hint { font-size: 12px; color: var(--muted); margin-top: 8px; }
+  kbd { font-family: var(--mono); font-size: 11px; border: 1px solid #c9cac2; border-bottom-width: 2px; border-radius: 3px; padding: 0 4px; background: #fff; }
+
+  /* Verdict bar */
+  .verdict { border-left: 4px solid; padding: 10px 14px; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; align-items: baseline; }
+  .verdict b { font-size: 17px; }
+  .verdict.approved { border-color: var(--approved); background: var(--approved-soft); color: var(--approved); }
+  .verdict.needs_review { border-color: var(--review); background: var(--review-soft); color: var(--review); }
+  .verdict.rejected { border-color: var(--rejected); background: var(--rejected-soft); color: var(--rejected); }
+  .status-text { font-weight: 600; white-space: nowrap; }
+  .status-text.approved { color: var(--approved); }
+  .status-text.needs_review { color: var(--review); }
+  .status-text.rejected { color: var(--rejected); }
+
+  /* Tables */
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line-soft); vertical-align: top; }
+  th { font-size: 12px; color: var(--muted); font-weight: 600; }
+  tfoot td { font-weight: 600; border-bottom: 0; }
+  .table-wrap { overflow-x: auto; }
+  tr.bad td { background: var(--rejected-soft); }
+  tr.clickable { cursor: pointer; }
+  tr.clickable:hover td { background: #f4f5f2; }
+  tr.selected td { background: var(--accent-soft); }
+  .fields th { width: 120px; }
+  .missing { color: var(--rejected); font-weight: 600; }
+
+  /* Rule checklist */
+  .checks { list-style: none; margin: 0; padding: 0; }
+  .checks li { display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--line-soft); }
+  .checks li:last-child { border-bottom: 0; }
+  .mark { display: inline-block; min-width: 42px; font-family: var(--mono); font-size: 11px; font-weight: 700; text-align: center; padding: 2px 0; border-radius: 2px; height: fit-content; }
+  .mark.pass { background: var(--approved-soft); color: var(--approved); }
+  .mark.fail { background: var(--rejected-soft); color: var(--rejected); }
+  .mark.skip { background: #f0f0ec; color: var(--muted); }
+  .checks .rule { font-weight: 600; }
+  .checks .detail { color: var(--muted); font-size: 13px; }
+  .checks li.changed { background: #fffbe8; }
+
+  /* What Gemini saw */
+  .sent { font-family: var(--mono); font-size: 12.5px; white-space: pre; margin: 0; background: #fafaf7; border: 1px solid var(--line-soft); padding: 12px; max-height: 460px; overflow: auto; }
+  .sent mark { background: var(--accent-soft); color: var(--accent); font-weight: 700; padding: 0 2px; }
+  .preview-img { max-width: 100%; display: block; border: 1px solid var(--line-soft); }
+  .preview-pdf { width: 100%; height: 460px; border: 1px solid var(--line-soft); }
+
+  /* Review queue: list + detail */
+  .queue { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 16px; align-items: start; }
+  .queue-list { list-style: none; margin: 0; padding: 0; }
+  .queue-list li { padding: 10px 14px; border-bottom: 1px solid var(--line-soft); cursor: pointer; }
+  .queue-list li:hover { background: #f4f5f2; }
+  .queue-list li[aria-selected=true] { background: var(--accent-soft); box-shadow: inset 3px 0 var(--accent); }
+  .queue-list b { display: block; }
+  .queue-list small { color: var(--muted); display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .review-actions { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; }
+
+  /* Timeline */
+  .timeline { list-style: none; margin: 0; padding: 0 0 0 18px; border-left: 2px solid var(--line); }
+  .timeline > li { position: relative; padding: 0 0 16px 14px; }
+  .timeline > li::before { content: ""; position: absolute; left: -25px; top: 4px; width: 10px; height: 10px; border-radius: 50%; background: #fff; border: 2px solid var(--accent); }
+  .timeline > li.waiting::before { border-color: var(--review); }
+  .timeline h3 { margin: 0 0 4px; font-size: 14px; }
+
+  /* What-if */
+  .policy-form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
+  .policy-form .wide { grid-column: 1 / -1; }
+  .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .compare h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 0 0 6px; }
+
+  .empty { padding: 28px 14px; text-align: center; color: var(--muted); }
+  .error-box { border-left: 4px solid var(--rejected); background: var(--rejected-soft); color: var(--rejected); padding: 10px 14px; margin-top: 12px; }
+  .spinner { width: 14px; height: 14px; border: 2px solid var(--accent-soft); border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; display: inline-block; vertical-align: -2px; margin-right: 8px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+
+  /* Gemini key: sidebar status */
+  .key-chip { display: flex; align-items: center; gap: 8px; width: calc(100% - 36px); margin: 14px 18px 0; padding: 7px 10px; background: #fff; border: 1px solid var(--line); border-radius: 3px; cursor: pointer; text-align: left; font-size: 12px; }
+  .key-chip:hover { border-color: var(--accent); }
+  .key-chip b { display: block; font-size: 12px; }
+  .key-chip small { color: var(--muted); }
+  .key-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--approved); }
+  .key-chip.no-key .key-dot { background: var(--review); animation: key-pulse 1.6s ease-out infinite; }
+  @keyframes key-pulse { 0% { box-shadow: 0 0 0 0 rgba(138, 88, 0, .45); } 100% { box-shadow: 0 0 0 7px rgba(138, 88, 0, 0); } }
+
+  /* Gemini key: setup dialog */
+  .setup { width: min(560px, calc(100vw - 24px)); padding: 0; overflow-x: hidden; border: 1px solid var(--line); border-radius: 4px; color: var(--ink); background: #fff; box-shadow: 0 18px 50px rgba(20, 24, 30, .18); }
+  .setup[open] { animation: setup-in .28s cubic-bezier(.2, .8, .2, 1); }
+  .setup::backdrop { background: rgba(28, 31, 36, .42); animation: fade-in .28s ease; }
+  @keyframes setup-in { from { opacity: 0; transform: translateY(10px) scale(.97); } }
+  @keyframes fade-in { from { opacity: 0; } }
+  .setup-head { display: flex; justify-content: space-between; gap: 12px; padding: 16px 18px 0; }
+  .setup-head h2 { margin: 0; font-size: 17px; }
+  .setup-head p { margin: 2px 0 0; color: var(--muted); }
+  .setup-close { border: 0; background: none; font-size: 22px; line-height: 1; color: var(--muted); cursor: pointer; padding: 0 4px; height: fit-content; }
+  .setup-close:hover { color: var(--ink); }
+
+  .setup-steps { list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); margin: 16px 18px 0; padding: 0; position: relative; }
+  .setup-steps::before, .setup-fill { content: ""; position: absolute; top: 11px; left: 16.66%; height: 2px; background: var(--line); width: 66.66%; }
+  .setup-fill { background: var(--accent); width: 0; transition: width .45s cubic-bezier(.4, 0, .2, 1); }
+  .setup-steps li[data-step] { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; color: var(--muted); }
+  .setup-steps .step-dot { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: #fff; border: 2px solid var(--line); font: 700 11px var(--mono); color: var(--muted); transition: background .3s, border-color .3s, color .3s, transform .3s; z-index: 1; }
+  .setup-steps li[data-step].active { color: var(--ink); font-weight: 600; }
+  .setup-steps li[data-step].active .step-dot { border-color: var(--accent); color: var(--accent); transform: scale(1.12); }
+  .setup-steps li[data-step].done .step-dot { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+  .setup-pane { padding: 18px; }
+  .setup-pane.forward { animation: pane-forward .32s cubic-bezier(.2, .8, .2, 1); }
+  .setup-pane.back { animation: pane-back .32s cubic-bezier(.2, .8, .2, 1); }
+  @keyframes pane-forward { from { opacity: 0; transform: translateX(28px); } }
+  @keyframes pane-back { from { opacity: 0; transform: translateX(-28px); } }
+  .setup-pane p { margin: 0 0 10px; }
+  .setup-list { list-style: none; margin: 12px 0; padding: 0; counter-reset: setup; }
+  .setup-list li { counter-increment: setup; display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line-soft); animation: rise .4s both; animation-delay: calc(var(--i) * 80ms + 120ms); }
+  .setup-list li:last-child { border-bottom: 0; }
+  .setup-list li::before { content: counter(setup); font: 700 12px var(--mono); color: var(--accent); background: var(--accent-soft); border-radius: 3px; height: 22px; display: grid; place-items: center; }
+  @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+  .setup-pane a { color: var(--accent); font-weight: 600; }
+  .setup-note { font-size: 12px; color: var(--muted); background: #fafaf7; border: 1px solid var(--line-soft); padding: 9px 11px; margin-top: 12px; }
+  .setup-actions { display: flex; justify-content: space-between; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+  .setup-actions .right { display: flex; gap: 8px; margin-left: auto; }
+
+  .key-field { display: flex; border: 1px solid #c9cac2; border-radius: 3px; background: #fff; }
+  .key-field:focus-within { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
+  .key-field input { flex: 1; min-width: 0; border: 0; padding: 8px 10px; font-family: var(--mono); outline: none; background: none; }
+  .key-field button { border: 0; border-left: 1px solid #c9cac2; background: #f4f4f0; padding: 0 12px; cursor: pointer; font-size: 12px; }
+  .key-field.shake { animation: shake .4s; border-color: var(--rejected); }
+  @keyframes shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+  .remember { display: flex; gap: 8px; align-items: flex-start; margin: 12px 0 0; font-weight: 400; color: var(--ink); font-size: 13px; cursor: pointer; }
+  .remember input { margin-top: 3px; }
+  .key-test { min-height: 22px; margin-top: 10px; font-size: 13px; }
+  .key-test .error-box { margin-top: 0; animation: rise .25s both; }
+
+  .setup-done { text-align: center; padding: 6px 0 2px; }
+  .setup-done svg { width: 64px; height: 64px; }
+  .setup-done circle { fill: none; stroke: var(--approved); stroke-width: 3; stroke-dasharray: 151; stroke-dashoffset: 151; animation: draw .6s ease-out forwards; }
+  .setup-done path { fill: none; stroke: var(--approved); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 40; stroke-dashoffset: 40; animation: draw .35s .5s ease-out forwards; }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  .setup-done h3 { margin: 8px 0 2px; font-size: 16px; color: var(--approved); animation: rise .35s .7s both; }
+  .setup-done p { color: var(--muted); animation: rise .35s .8s both; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .setup[open], .setup::backdrop, .setup-pane.forward, .setup-pane.back, .setup-list li, .key-field.shake,
+    .setup-done h3, .setup-done p, .key-chip.no-key .key-dot { animation: none; }
+    .setup-done circle, .setup-done path { animation: none; stroke-dashoffset: 0; }
+    .setup-fill, .setup-steps .step-dot { transition: none; }
+  }
+
+
+  /* Public demo notice (DEMO_MODE=1) */
+  .demo-banner { background: #fbf3e2; color: #8a5800; border: 1px solid #ecd9b0; border-left: 4px solid #8a5800; padding: 9px 14px; margin-bottom: 16px; font-size: 13px; }
+
+  /* Tablet */
+  @media (max-width: 1000px) {
+    .split, .queue { grid-template-columns: minmax(0, 1fr); }
+    .form-row { grid-template-columns: 1fr 1fr; }
+    .summary { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .summary div:nth-child(3) { border-right: 0; }
+    .summary div:nth-child(n+4) { border-top: 1px solid var(--line-soft); }
+  }
+  /* Phone: sidebar becomes a scrolling top bar */
+  @media (max-width: 720px) {
+    .app { grid-template-columns: minmax(0, 1fr); }
+    .sidebar { position: sticky; height: auto; padding: 0; border-right: 0; border-bottom: 1px solid var(--line); z-index: 2; }
+    .product { padding: 10px 14px 6px; border-bottom: 0; }
+    .product span, .sidebar-note { display: none; }
+    .nav { display: flex; overflow-x: auto; margin: 0; }
+    .nav button { border-left: 0; border-bottom: 3px solid transparent; white-space: nowrap; gap: 6px; padding: 8px 12px; }
+    .nav button[aria-current=page] { border-bottom-color: var(--accent); }
+    .content { padding: 14px 12px 32px; }
+    .form-row, .policy-form, .compare, .review-actions { grid-template-columns: minmax(0, 1fr); }
+    .summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .summary div { border-right: 1px solid var(--line-soft) !important; border-top: 1px solid var(--line-soft); }
+    .summary div:nth-child(-n+2) { border-top: 0; }
+    .summary div:nth-child(2n) { border-right: 0 !important; }
+    .summary div:last-child { grid-column: 1 / -1; border-right: 0 !important; }
+    .hide-small { display: none; }
+    .key-chip { width: auto; margin: 0 12px 8px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <nav class="sidebar" aria-label="Sections">
+    <div class="product">
+      <b>Expense Claim Checker</b>
+      <span>Gemini reads. Rules decide.</span>
+    </div>
+    <ul class="nav">
+      <li><button data-view="check" aria-current="page">Check a receipt</button></li>
+      <li><button data-view="review">Review queue <span class="count" id="review-count"></span></button></li>
+      <li><button data-view="history">History</button></li>
+      <li><button data-view="whatif">Policy &amp; what-if</button></li>
+    </ul>
+    <button class="key-chip" id="key-chip" type="button" aria-haspopup="dialog">
+      <span class="key-dot"></span>
+      <span><b id="key-chip-title">Checking key…</b><small id="key-chip-detail"></small></span>
+    </button>
+    <p class="sidebar-note">Steps for every claim: hide personal details, Gemini reads the receipt, re-check the numbers, apply the rules, write to the log.</p>
+  </nav>
+
+  <main class="content">
+    <div class="demo-banner" id="demo-banner" role="note" hidden>
+      <b>Public demo.</b> Every claim checked here is visible to other visitors, and everything is wiped when the server restarts.
+      Use the samples or made-up receipts, not real ones. The first load after a quiet spell can take a minute while the free server wakes up.
+    </div>
+    <div class="summary" id="summary" aria-label="Summary"></div>
+
+    <!-- Check a receipt -->
+    <section id="view-check">
+      <div class="view-head">
+        <div>
+          <h1>Check a receipt</h1>
+          <p>Upload a receipt or load a made-up sample. Every rule's result is shown, not just the failures.</p>
+        </div>
+      </div>
+      <form class="panel panel-body" id="claim-form">
+        <div class="form-row">
+          <div>
+            <label for="employee">Employee ID</label>
+            <input id="employee" type="text" value="E102" maxlength="64" required>
+          </div>
+          <div>
+            <label>Receipt file (.txt, .pdf, .png, .jpg, .webp)</label>
+            <div class="file-pick" id="drop">
+              <button type="button" id="pick">Choose file…</button>
+              <span id="file-name">or drop a file here</span>
+            </div>
+            <input id="file" type="file" accept=".txt,.pdf,.png,.jpg,.jpeg,.webp" hidden>
+          </div>
+          <div>
+            <label for="sample">Or a sample</label>
+            <select id="sample"><option value="">Load a sample…</option></select>
+          </div>
+          <button class="btn" id="submit" type="submit" disabled>Check claim</button>
+        </div>
+        <div class="hint" id="status-line"></div>
+      </form>
+      <div id="result"></div>
+    </section>
+
+    <!-- Review queue -->
+    <section id="view-review" hidden>
+      <div class="view-head">
+        <div>
+          <h1>Review queue</h1>
+          <p>Claims the rules held back. Your decision is added to the log as a new line.</p>
+        </div>
+        <div style="min-width:220px">
+          <label for="reviewer">Reviewing as</label>
+          <input id="reviewer" type="text" placeholder="Your name" maxlength="80">
+        </div>
+      </div>
+      <div id="queue"></div>
+      <p class="hint hide-small">Keys: <kbd>J</kbd> / <kbd>K</kbd> next / previous, <kbd>A</kbd> approve, <kbd>R</kbd> reject.</p>
+    </section>
+
+    <!-- History -->
+    <section id="view-history" hidden>
+      <div class="view-head">
+        <div>
+          <h1>History</h1>
+          <p>Every claim in the log, newest first. Select a row to see its full trail.</p>
+        </div>
+        <div style="min-width:180px">
+          <label for="filter">Show</label>
+          <select id="filter">
+            <option value="">All claims</option>
+            <option value="approved">Approved</option>
+            <option value="needs_review">Needs review</option>
+            <option value="rejected">Rejected</option>
+          </select>
+        </div>
+      </div>
+      <div class="split" style="margin-top:0">
+        <div class="panel" id="history"></div>
+        <div class="panel" id="timeline"><div class="empty">Select a claim to see its trail.</div></div>
+      </div>
+    </section>
+
+    <!-- Policy and what-if -->
+    <section id="view-whatif" hidden>
+      <div class="view-head">
+        <div>
+          <h1>Policy &amp; what-if</h1>
+          <p>Change a limit and see how a claim's decision would change. No Gemini call, nothing saved.</p>
+        </div>
+        <button class="btn plain" id="reset-policy" type="button">Reset to policy.json</button>
+      </div>
+      <div class="split" style="margin-top:0">
+        <div class="panel">
+          <div class="panel-head"><h2>Limits</h2></div>
+          <div class="panel-body"><div class="policy-form" id="policy-form"></div></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Claim to test</h2>
+            <select id="whatif-claim" style="max-width:280px"></select>
+          </div>
+          <div class="panel-body" id="whatif-result"><div class="empty">Check a receipt first, then come back here.</div></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- Gemini key setup -->
+<dialog class="setup" id="key-setup" aria-labelledby="setup-title">
+  <div class="setup-head">
+    <div>
+      <h2 id="setup-title">Connect a Gemini API key</h2>
+      <p>This project sends each receipt to Google Gemini to read it.</p>
+    </div>
+    <button class="setup-close" id="setup-close" type="button" aria-label="Close">&times;</button>
+  </div>
+  <ol class="setup-steps" aria-label="Setup steps">
+    <li class="setup-fill" id="setup-fill" aria-hidden="true"></li>
+    <li data-step="1"><span class="step-dot">1</span>Get a key</li>
+    <li data-step="2"><span class="step-dot">2</span>Paste and test</li>
+    <li data-step="3"><span class="step-dot">3</span>Ready</li>
+  </ol>
+
+  <section class="setup-pane" data-pane="1">
+    <p>Gemini needs an API key, which links the usage to a Google account. A free key is enough to try this project.</p>
+    <ol class="setup-list">
+      <li style="--i:0"><span>Open <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio &rarr; API keys</a> in a new tab.</span></li>
+      <li style="--i:1"><span>Sign in with a Google account.</span></li>
+      <li style="--i:2"><span>Press <b>Create API key</b>, then copy the key it shows.</span></li>
+      <li style="--i:3"><span>Come back here and paste it in the next step.</span></li>
+    </ol>
+    <div class="setup-note" id="server-key-note" hidden>This server already has a key in <span class="mono">.env</span>. You only need this if you want to use your own key instead.</div>
+    <div class="setup-actions">
+      <span></span>
+      <div class="right"><button class="btn" type="button" data-go="2">I have a key &rarr;</button></div>
+    </div>
+  </section>
+
+  <section class="setup-pane" data-pane="2" hidden>
+    <label for="key-input">Gemini API key</label>
+    <div class="key-field" id="key-field">
+      <input id="key-input" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your key here">
+      <button type="button" id="key-reveal" aria-pressed="false">Show</button>
+    </div>
+    <label class="remember"><input type="checkbox" id="key-remember">
+      <span>Remember on this device<br><span class="muted" style="font-size:12px">Off: forgotten when you close this tab. On: kept in this browser until you press Forget key.</span></span>
+    </label>
+    <div class="setup-note">Where the key goes: it stays in your browser and is sent with each request to this server, which passes it to Google for that request only. It is not written to the log or to disk.</div>
+    <div class="key-test" id="key-test" aria-live="polite"></div>
+    <div class="setup-actions">
+      <button class="btn plain" type="button" data-go="1">&larr; Back</button>
+      <div class="right">
+        <button class="btn plain" type="button" id="key-forget" hidden>Forget key</button>
+        <button class="btn" type="button" id="key-test-button">Test key</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="setup-pane" data-pane="3" hidden>
+    <div class="setup-done">
+      <svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24"/><path d="M15 27l7 7 15-15"/></svg>
+      <h3>Key works</h3>
+      <p id="setup-done-detail"></p>
+    </div>
+    <div class="setup-actions">
+      <button class="btn plain" type="button" data-go="2">Change key</button>
+      <div class="right"><button class="btn" type="button" id="setup-finish">Start checking claims</button></div>
+    </div>
+  </section>
+</dialog>
+
+<script>
+// Opened by double-clicking the file? Then there is no server behind the page,
+// so uploads can't work. Say so plainly instead of showing a confusing error.
+if (!location.protocol.startsWith("http")) {
+  document.addEventListener("DOMContentLoaded", () => {
+    const box = document.createElement("div");
+    box.style.cssText = "background:#f8e9e6;color:#98291b;padding:14px 18px;font:14px/1.5 'Segoe UI',system-ui,sans-serif;border-bottom:1px solid #e9c6bf";
+    const title = document.createElement("strong");
+    title.textContent = "This page was opened as a file, so it can't reach the server.";
+    const help = document.createElement("div");
+    help.textContent = "In Command Prompt, go to the project folder, run: .venv\\Scripts\\activate.bat  then  uvicorn claim_checker.api:app --reload  then open http://localhost:8000";
+    box.append(title, help);
+    document.body.prepend(box);
+  });
+}
+</script>
+<script>
+// ---------- helpers ----------
+// Every piece of receipt text goes in through textContent, never as HTML.
+function el(tag, text, className) {
+  const node = document.createElement(tag);
+  if (text !== undefined && text !== null) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+const STATUS_LABEL = { approved: "Approved", needs_review: "Needs review", rejected: "Rejected" };
+const MARK_LABEL = { pass: "PASS", fail: "FAIL", skip: "SKIP" };
+const badge = status => el("span", STATUS_LABEL[status] || status, "status-text " + status);
+const money = (value, currency) => value === null || value === undefined
+  ? null : Number(value).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + (currency ? " " + currency : "");
+
+async function getJSON(url, options) {
+  const response = await fetch(url, options);
+  let body = null;
+  try { body = await response.json(); } catch { /* not JSON */ }
+  if (!response.ok) {
+    const error = new Error((body && body.detail) || response.statusText);
+    error.status = response.status;
+    throw error;
+  }
+  return body;
+}
+
+function panel(title, ...children) {
+  const box = el("div", null, "panel");
+  const head = el("div", null, "panel-head");
+  head.append(el("h2", title));
+  const body = el("div", null, "panel-body");
+  body.append(...children);
+  box.append(head, body);
+  return box;
+}
+
+// ---------- Gemini key setup ----------
+// The key is kept in the browser (sessionStorage, or localStorage if "remember" is ticked)
+// and sent as the X-Gemini-Key header. The server uses it for that request only.
+const KEY_NAME = "gemini-key";
+const keySetup = document.getElementById("key-setup");
+let keyState = { server_key: false, model: "" };
+let setupStep = 1;
+
+const savedKey = () => sessionStorage.getItem(KEY_NAME) || localStorage.getItem(KEY_NAME);
+const keyHeaders = () => (savedKey() ? { "X-Gemini-Key": savedKey() } : {});
+
+function saveKey(key, remember) {
+  forgetKey();
+  (remember ? localStorage : sessionStorage).setItem(KEY_NAME, key);
+}
+
+function forgetKey() {
+  sessionStorage.removeItem(KEY_NAME);
+  localStorage.removeItem(KEY_NAME);
+}
+
+function drawKeyStatus() {
+  const chip = document.getElementById("key-chip");
+  let title = "No Gemini key yet";
+  let detail = "Press to set one up";
+  if (savedKey()) {
+    title = "Using your key";
+    detail = localStorage.getItem(KEY_NAME) ? "Saved on this device" : "For this tab only";
+  } else if (keyState.server_key) {
+    title = "Using the key in .env";
+    detail = "Press to use your own";
+  }
+  chip.classList.toggle("no-key", !savedKey() && !keyState.server_key);
+  document.getElementById("key-chip-title").textContent = title;
+  document.getElementById("key-chip-detail").textContent = detail;
+}
+
+function showSetupStep(step) {
+  const direction = step >= setupStep ? "forward" : "back";
+  setupStep = step;
+  keySetup.querySelectorAll(".setup-pane").forEach(pane => {
+    const isCurrent = Number(pane.dataset.pane) === step;
+    pane.hidden = !isCurrent;
+    pane.classList.remove("forward", "back");
+    if (isCurrent) {
+      void pane.offsetWidth;  // restart the slide-in animation
+      pane.classList.add(direction);
+    }
+  });
+  keySetup.querySelectorAll(".setup-steps li[data-step]").forEach(item => {
+    const n = Number(item.dataset.step);
+    item.classList.toggle("active", n === step);
+    item.classList.toggle("done", n < step);
+    item.querySelector(".step-dot").textContent = n < step ? "\u2713" : n;
+  });
+  document.getElementById("setup-fill").style.width = (step - 1) * 33.33 + "%";
+  document.getElementById("key-forget").hidden = !savedKey();
+  if (step === 2) document.getElementById("key-input").focus();
+}
+
+function openKeySetup(message) {
+  document.getElementById("server-key-note").hidden = !keyState.server_key;
+  document.getElementById("key-test").replaceChildren(message ? el("div", message, "error-box") : "");
+  document.getElementById("key-remember").checked = Boolean(localStorage.getItem(KEY_NAME));
+  if (!keySetup.open) keySetup.showModal();
+  setupStep = 1;
+  showSetupStep(message ? 2 : 1);
+}
+
+async function testKey() {
+  const input = document.getElementById("key-input");
+  const field = document.getElementById("key-field");
+  const result = document.getElementById("key-test");
+  const button = document.getElementById("key-test-button");
+  const key = input.value.trim();
+  field.classList.remove("shake");
+  if (!key) {
+    void field.offsetWidth;
+    field.classList.add("shake");
+    result.replaceChildren(el("div", "Paste a key first.", "error-box"));
+    return;
+  }
+  button.disabled = true;
+  result.replaceChildren(el("span", null, "spinner"), "Asking Google whether this key works\u2026");
+  try {
+    const answer = await getJSON("/setup/check", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ api_key: key }),
+    });
+    const remember = document.getElementById("key-remember").checked;
+    saveKey(key, remember);
+    input.value = "";
+    result.replaceChildren();
+    document.getElementById("setup-done-detail").textContent =
+      `Using ${answer.model}. ` + (remember ? "Saved in this browser until you press Forget key." : "Kept for this tab only.");
+    drawKeyStatus();
+    showSetupStep(3);
+  } catch (error) {
+    void field.offsetWidth;
+    field.classList.add("shake");
+    result.replaceChildren(el("div", error.message, "error-box"));
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function loadKeySetup() {
+  keyState = await getJSON("/setup");
+  document.getElementById("demo-banner").hidden = !keyState.demo;
+  drawKeyStatus();
+  if (!keyState.server_key && !savedKey()) openKeySetup();
+}
+
+keySetup.querySelectorAll("[data-go]").forEach(button =>
+  button.addEventListener("click", () => showSetupStep(Number(button.dataset.go))));
+document.getElementById("key-chip").addEventListener("click", () => openKeySetup());
+document.getElementById("setup-close").addEventListener("click", () => keySetup.close());
+document.getElementById("setup-finish").addEventListener("click", () => keySetup.close());
+document.getElementById("key-test-button").addEventListener("click", testKey);
+document.getElementById("key-input").addEventListener("keydown", event => { if (event.key === "Enter") testKey(); });
+document.getElementById("key-reveal").addEventListener("click", event => {
+  const input = document.getElementById("key-input");
+  const showing = input.type === "text";
+  input.type = showing ? "password" : "text";
+  event.target.textContent = showing ? "Show" : "Hide";
+  event.target.setAttribute("aria-pressed", String(!showing));
+});
+document.getElementById("key-forget").addEventListener("click", () => {
+  forgetKey();
+  drawKeyStatus();
+  showSetupStep(2);
+  document.getElementById("key-test").replaceChildren(el("div", "Key removed from this browser.", "muted"));
+});
+
+// ---------- views ----------
+const views = ["check", "review", "history", "whatif"];
+function showView(name) {
+  document.querySelectorAll(".nav button").forEach(b => {
+    if (b.dataset.view === name) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+  });
+  views.forEach(v => (document.getElementById("view-" + v).hidden = v !== name));
+  if (name === "review") loadQueue();
+  if (name === "history") loadHistory();
+  if (name === "whatif") loadWhatIf();
+}
+document.querySelectorAll(".nav button").forEach(b => b.addEventListener("click", () => showView(b.dataset.view)));
+
+// ---------- summary strip ----------
+async function loadSummary() {
+  const claims = await getJSON("/claims");
+  const count = status => claims.filter(c => c.final_status === status).length;
+  const autoApproved = claims.filter(c => c.rules_status === "approved").length;
+  const inrTotal = claims.filter(c => c.currency === "INR" && c.total).reduce((sum, c) => sum + c.total, 0);
+  const cells = [
+    ["Claims checked", claims.length],
+    ["Approved by the rules", claims.length ? Math.round(100 * autoApproved / claims.length) + "%" : "–"],
+    ["Waiting for review", count("needs_review")],
+    ["Rejected", count("rejected")],
+    ["Total claimed (INR)", money(inrTotal)],
+  ];
+  document.getElementById("summary").replaceChildren(...cells.map(([name, value]) => {
+    const cell = el("div");
+    cell.append(el("small", name), el("b", value));
+    return cell;
+  }));
+}
+
+// ---------- choosing a file ----------
+let chosenFile = null;
+const drop = document.getElementById("drop");
+const fileInput = document.getElementById("file");
+
+function chooseFile(file) {
+  chosenFile = file;
+  document.getElementById("file-name").textContent = file ? file.name : "or drop a file here";
+  drop.classList.toggle("has-file", Boolean(file));
+  document.getElementById("submit").disabled = !file;
+}
+document.getElementById("pick").addEventListener("click", () => fileInput.click());
+fileInput.addEventListener("change", () => { document.getElementById("sample").value = ""; chooseFile(fileInput.files[0]); });
+drop.addEventListener("dragover", e => { e.preventDefault(); drop.classList.add("over"); });
+drop.addEventListener("dragleave", () => drop.classList.remove("over"));
+drop.addEventListener("drop", e => { e.preventDefault(); drop.classList.remove("over"); chooseFile(e.dataTransfer.files[0]); });
+
+async function loadSamples() {
+  const select = document.getElementById("sample");
+  for (const name of await getJSON("/samples")) {
+    const option = el("option", name.replace(/^receipt_/, "").replace(/\.txt$/, "").replaceAll("_", " "));
+    option.value = name;
+    select.append(option);
+  }
+  select.addEventListener("change", async () => {
+    if (!select.value) return;
+    const text = await (await fetch("/samples/" + encodeURIComponent(select.value))).text();
+    chooseFile(new File([text], select.value, { type: "text/plain" }));
+  });
+}
+
+// ---------- submitting ----------
+let lastClaim = null;  // last checked claim, offered first in the what-if view
+
+document.getElementById("claim-form").addEventListener("submit", async event => {
+  event.preventDefault();
+  const button = document.getElementById("submit");
+  const statusLine = document.getElementById("status-line");
+  const result = document.getElementById("result");
+  const form = new FormData();
+  form.append("employee_id", document.getElementById("employee").value.trim());
+  form.append("file", chosenFile);
+
+  button.disabled = true;
+  statusLine.replaceChildren(el("span", null, "spinner"), "Reading the receipt with Gemini…");
+  result.replaceChildren();
+  try {
+    const claim = await getJSON("/claims", { method: "POST", body: form, headers: keyHeaders() });
+    lastClaim = claim;
+    result.replaceChildren(claimView(claim, chosenFile));
+    refreshCount();
+    loadSummary();
+  } catch (error) {
+    if (error.status === 401) openKeySetup(error.message);
+    result.replaceChildren(el("div", "Could not check this claim: " + error.message, "error-box"));
+  } finally {
+    button.disabled = !chosenFile;
+    statusLine.textContent = "";
+  }
+});
+
+function claimView(claim, file) {
+  const wrap = el("div");
+  wrap.style.marginTop = "16px";
+  const verdict = el("div", null, "verdict " + claim.status);
+  verdict.append(el("b", STATUS_LABEL[claim.status]), el("span", "Claim " + claim.claim_id, "mono"));
+  wrap.append(verdict);
+
+  const split = el("div", null, "split");
+  const left = sentTextView(claim, file);
+  const right = el("div");
+  right.append(
+    panel("Rules", checksList(claim.checks)),
+    panel("Arithmetic", numberChecksTable(claim.number_checks)),
+    panel("Read from the receipt", fieldsTable(claim.receipt), itemsTable(claim.receipt)),
+  );
+  const tryLimits = el("button", "Try different limits for this claim →", "btn plain");
+  tryLimits.type = "button";
+  tryLimits.style.marginTop = "12px";
+  tryLimits.addEventListener("click", () => showView("whatif"));
+  right.append(tryLimits);
+  split.append(left, right);
+  wrap.append(split);
+  return wrap;
+}
+
+// What Gemini was given: masked text for text receipts, a preview for images and PDFs.
+function sentTextView(claim, file) {
+  const masked = Object.entries(claim.personal_data_masked).filter(([, n]) => n > 0)
+    .map(([kind, n]) => `${n} ${kind}`).join(", ");
+  if (claim.sent_text !== null && claim.sent_text !== undefined) {
+    const pre = el("pre", null, "sent");
+    // Highlight [EMAIL] [PHONE] [CARD] without using innerHTML
+    for (const part of claim.sent_text.split(/(\[(?:EMAIL|PHONE|CARD)\])/)) {
+      pre.append(/^\[(EMAIL|PHONE|CARD)\]$/.test(part) ? el("mark", part) : document.createTextNode(part));
+    }
+    const note = el("p", masked ? "Hidden before sending: " + masked + "." : "No personal details found to hide.", "hint");
+    return panel("What Gemini saw", pre, note);
+  }
+  const url = file ? URL.createObjectURL(file) : null;
+  let preview = el("p", "Preview not available.", "muted");
+  if (url && file.type === "application/pdf") { preview = el("iframe", null, "preview-pdf"); preview.src = url; preview.title = "Receipt preview"; }
+  else if (url && file.type.startsWith("image/")) { preview = el("img", null, "preview-img"); preview.src = url; preview.alt = "Receipt preview"; }
+  return panel("What Gemini saw", preview,
+    el("p", "Images and PDFs are sent as they are. Personal details are only hidden in text receipts.", "hint"));
+}
+
+function checksList(checks, changedRules) {
+  const list = el("ul", null, "checks");
+  for (const check of checks || []) {
+    const item = el("li", null, changedRules && changedRules.has(check.rule) ? "changed" : "");
+    const text = el("div");
+    text.append(el("div", check.rule, "rule"), el("div", check.detail, "detail"));
+    item.append(el("span", MARK_LABEL[check.result], "mark " + check.result), text);
+    list.append(item);
+  }
+  return list;
+}
+
+function numberChecksTable(checks) {
+  if (!checks || !checks.length) return el("p", "No numbers to check.", "muted");
+  const wrap = el("div", null, "table-wrap");
+  const table = el("table");
+  const head = el("tr");
+  [["Check", ""], ["Worked out", "num"], ["On receipt", "num"], ["", ""]].forEach(([t, c]) => head.append(el("th", t, c)));
+  table.appendChild(el("thead")).append(head);
+  const body = table.appendChild(el("tbody"));
+  for (const check of checks) {
+    const row = el("tr", null, check.ok ? "" : "bad");
+    const label = check.kind === "line" ? check.label + " (qty × price)" : check.label;
+    const result = el("td");
+    result.append(el("span", check.ok ? "PASS" : "FAIL", "mark " + (check.ok ? "pass" : "fail")));
+    row.append(el("td", label), el("td", money(check.computed), "num"), el("td", money(check.printed), "num"), result);
+    body.append(row);
+  }
+  wrap.append(table);
+  return wrap;
+}
+
+function fieldsTable(r) {
+  const table = el("table", null, "fields");
+  for (const [name, value] of [["Vendor", r.vendor_name], ["Receipt no.", r.receipt_number], ["Date", r.date],
+                               ["Category", r.category?.replaceAll("_", " ")], ["Currency", r.currency]]) {
+    const row = el("tr");
+    row.append(el("th", name), value ? el("td", value) : el("td", "missing", "missing"));
+    table.append(row);
+  }
+  return table;
+}
+
+function itemsTable(r) {
+  const wrap = el("div", null, "table-wrap");
+  wrap.style.marginTop = "10px";
+  const table = el("table");
+  const head = el("tr");
+  [["Item", ""], ["Qty", "num"], ["Price", "num"], ["Amount", "num"]].forEach(([t, c]) => head.append(el("th", t, c)));
+  table.appendChild(el("thead")).append(head);
+  const body = table.appendChild(el("tbody"));
+  for (const item of r.line_items) {
+    const row = el("tr");
+    row.append(el("td", item.description), el("td", item.quantity, "num"),
+               el("td", money(item.unit_price), "num"), el("td", money(item.amount), "num"));
+    body.append(row);
+  }
+  const foot = table.appendChild(el("tfoot"));
+  for (const [name, value, cur] of [["Subtotal", r.subtotal], ["Tax", r.tax], ["Total", r.total, r.currency]]) {
+    const row = el("tr");
+    const label = el("td", name); label.colSpan = 3;
+    row.append(label, el("td", money(value, cur) ?? "missing", "num"));
+    foot.append(row);
+  }
+  wrap.append(table);
+  return wrap;
+}
+
+// ---------- review queue ----------
+const reviewerInput = document.getElementById("reviewer");
+reviewerInput.value = localStorage.getItem("reviewer") || "";
+reviewerInput.addEventListener("input", () => localStorage.setItem("reviewer", reviewerInput.value));
+let queueClaims = [];
+let selectedIndex = 0;
+
+async function refreshCount() {
+  const claims = await getJSON("/reviews");
+  document.getElementById("review-count").textContent = claims.length || "";
+  return claims;
+}
+
+async function loadQueue() {
+  queueClaims = await refreshCount();
+  selectedIndex = Math.min(selectedIndex, Math.max(queueClaims.length - 1, 0));
+  drawQueue();
+}
+
+function drawQueue() {
+  const queue = document.getElementById("queue");
+  if (!queueClaims.length) {
+    queue.replaceChildren(el("div", "Nothing waiting for review.", "panel empty"));
+    return;
+  }
+  const layout = el("div", null, "queue");
+  const list = el("ul", null, "panel queue-list");
+  list.setAttribute("role", "listbox");
+  queueClaims.forEach((claim, index) => {
+    const item = el("li");
+    item.setAttribute("role", "option");
+    item.setAttribute("aria-selected", index === selectedIndex);
+    item.append(el("b", `${claim.receipt.vendor_name} · ${money(claim.receipt.total, claim.receipt.currency) ?? "no total"}`),
+                el("small", claim.reasons[0]), el("small", `Employee ${claim.employee_id}`));
+    item.addEventListener("click", () => { selectedIndex = index; drawQueue(); });
+    list.append(item);
+  });
+  layout.append(list, reviewCard(queueClaims[selectedIndex]));
+  queue.replaceChildren(layout);
+}
+
+function reviewCard(claim) {
+  const card = el("div");
+  const verdict = el("div", null, "verdict needs_review");
+  verdict.append(el("b", `${claim.receipt.vendor_name}: ${money(claim.receipt.total, claim.receipt.currency) ?? "total missing"}`),
+                 el("span", `Employee ${claim.employee_id} · ${new Date(claim.submitted).toLocaleString()}`, "mono"));
+  card.append(verdict);
+
+  const actions = el("div", null, "review-actions");
+  const note = el("input"); note.type = "text"; note.maxLength = 500; note.placeholder = "Note (optional), e.g. approved by manager";
+  const approve = el("button", "Approve", "btn approve");
+  const reject = el("button", "Reject", "btn reject");
+  const message = el("div");
+  actions.append(note, approve, reject);
+  const decisionBox = panel("Your decision", actions, message);
+  decisionBox.style.marginTop = "12px";
+
+  async function sendReview(status) {
+    if (!reviewerInput.value.trim()) {
+      message.replaceChildren(el("div", "Enter your name in \"Reviewing as\" first.", "error-box"));
+      reviewerInput.focus();
+      return;
+    }
+    approve.disabled = reject.disabled = true;
+    try {
+      await getJSON("/reviews/" + encodeURIComponent(claim.claim_id), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status, reviewer: reviewerInput.value, note: note.value }),
+      });
+      loadQueue();
+      loadSummary();
+    } catch (error) {
+      message.replaceChildren(el("div", error.message, "error-box"));
+      approve.disabled = reject.disabled = false;
+    }
+  }
+  approve.addEventListener("click", () => sendReview("approved"));
+  reject.addEventListener("click", () => sendReview("rejected"));
+  card.sendReview = sendReview;
+
+  card.append(decisionBox, panel("Rules", checksList(claim.checks)),
+              panel("Arithmetic", numberChecksTable(claim.number_checks)),
+              panel("Read from the receipt", fieldsTable(claim.receipt), itemsTable(claim.receipt)));
+  return card;
+}
+
+// Keyboard review: J/K to move, A/R to decide. Ignored while typing in a box.
+document.addEventListener("keydown", event => {
+  if (document.getElementById("view-review").hidden || !queueClaims.length) return;
+  if (["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement.tagName)) return;
+  const key = event.key.toLowerCase();
+  if (key === "j" || key === "k") {
+    selectedIndex = Math.max(0, Math.min(queueClaims.length - 1, selectedIndex + (key === "j" ? 1 : -1)));
+    drawQueue();
+  } else if (key === "a" || key === "r") {
+    const card = document.querySelector("#queue .queue > div");
+    card?.sendReview(key === "a" ? "approved" : "rejected");
+  }
+});
+
+// ---------- history ----------
+document.getElementById("filter").addEventListener("change", loadHistory);
+let selectedClaimId = null;
+
+async function loadHistory() {
+  const box = document.getElementById("history");
+  const filter = document.getElementById("filter").value;
+  const claims = (await getJSON("/claims")).filter(c => !filter || c.final_status === filter);
+  if (!claims.length) {
+    box.replaceChildren(el("div", "No claims yet.", "empty"));
+    return;
+  }
+  const table = el("table");
+  const head = el("tr");
+  [["When", "hide-small"], ["Vendor", ""], ["Total", "num"], ["Rules said", "hide-small"], ["Final", ""]]
+    .forEach(([t, c]) => head.append(el("th", t, c)));
+  table.appendChild(el("thead")).append(head);
+  const body = table.appendChild(el("tbody"));
+  for (const c of claims) {
+    const row = el("tr", null, "clickable" + (c.claim_id === selectedClaimId ? " selected" : ""));
+    const rules = el("td", null, "hide-small"); rules.append(badge(c.rules_status));
+    const final = el("td"); final.append(badge(c.final_status));
+    row.append(el("td", new Date(c.submitted).toLocaleString(), "hide-small"), el("td", c.vendor_name),
+               el("td", money(c.total, c.currency) ?? "–", "num"), rules, final);
+    row.addEventListener("click", () => { selectedClaimId = c.claim_id; loadHistory(); claimTimeline(c.claim_id); });
+    body.append(row);
+  }
+  const wrap = el("div", null, "table-wrap");
+  wrap.append(table);
+  box.replaceChildren(wrap);
+}
+
+async function claimTimeline(claimId) {
+  const box = document.getElementById("timeline");
+  const { claim, review } = await getJSON("/claims/" + encodeURIComponent(claimId));
+  const steps = el("ol", null, "timeline");
+
+  const submitted = el("li");
+  submitted.append(el("h3", "Submitted"),
+    el("div", `${new Date(claim.timestamp).toLocaleString()} by employee ${claim.employee_id}`),
+    el("div", `Read by ${claim.model}`, "muted"),
+    el("div", "File fingerprint (SHA-256): " + claim.source_sha256.slice(0, 16) + "…", "mono muted"));
+
+  const decided = el("li");
+  const decidedHead = el("h3", "Rules decided: ");
+  decidedHead.append(badge(claim.status));
+  decided.append(decidedHead, checksList(claim.checks && claim.checks.length
+    ? claim.checks : claim.reasons.map(reason => ({ rule: reason, result: "fail", detail: "" }))));
+
+  const reviewed = el("li", null, review ? "" : "waiting");
+  if (review) {
+    const reviewedHead = el("h3", "Reviewed: ");
+    reviewedHead.append(badge(review.status));
+    reviewed.append(reviewedHead, el("div", `${review.reviewer}, ${new Date(review.timestamp).toLocaleString()}`),
+                    el("div", review.note ? "Note: " + review.note : "No note.", "muted"));
+  } else {
+    reviewed.append(el("h3", claim.status === "needs_review" ? "Waiting for review" : "No review needed"));
+  }
+  steps.append(submitted, decided, reviewed);
+
+  const head = el("div", null, "panel-head");
+  head.append(el("h2", "Claim " + claim.claim_id, "claim-id"), el("span", `${claim.receipt.vendor_name} · ${money(claim.receipt.total, claim.receipt.currency) ?? ""}`, "muted"));
+  const body = el("div", null, "panel-body");
+  body.append(steps);
+  box.replaceChildren(head, body);
+}
+
+// ---------- policy and what-if ----------
+let savedPolicy = null;
+let whatIfPolicy = null;
+
+async function loadPolicy() {
+  savedPolicy = await getJSON("/policy");
+  whatIfPolicy = structuredClone(savedPolicy);
+}
+
+function policyField(labelText, value, onChange, type = "number", wide = false) {
+  const box = el("div", null, wide ? "wide" : "");
+  const input = el("input");
+  input.type = type;
+  input.value = value;
+  if (type === "number") { input.min = "0"; input.step = "any"; }
+  input.id = "policy-" + labelText.toLowerCase().replace(/[^a-z]+/g, "-");
+  const label = el("label", labelText);
+  label.htmlFor = input.id;
+  input.addEventListener("input", () => { onChange(input.value); runWhatIf(); });
+  box.append(label, input);
+  return box;
+}
+
+function drawPolicyForm() {
+  const form = document.getElementById("policy-form");
+  const fields = [
+    policyField("Auto-approve up to", whatIfPolicy.auto_approve_limit, v => (whatIfPolicy.auto_approve_limit = Number(v))),
+    policyField("Receipt age limit (days)", whatIfPolicy.max_age_days, v => (whatIfPolicy.max_age_days = parseInt(v || "0", 10))),
+    policyField("Currencies allowed (comma separated)", whatIfPolicy.currency_allowed.join(", "),
+      v => (whatIfPolicy.currency_allowed = v.split(",").map(c => c.trim().toUpperCase()).filter(Boolean)), "text", true),
+  ];
+  for (const category of Object.keys(whatIfPolicy.category_limits)) {
+    fields.push(policyField(category.replaceAll("_", " ") + " limit", whatIfPolicy.category_limits[category],
+      v => (whatIfPolicy.category_limits[category] = Number(v))));
+  }
+  form.replaceChildren(...fields);
+}
+
+async function loadWhatIf() {
+  if (!whatIfPolicy) await loadPolicy();
+  drawPolicyForm();
+  const select = document.getElementById("whatif-claim");
+  const history = await getJSON("/claims");
+  select.replaceChildren(...history.map(c => {
+    const option = el("option", `${c.vendor_name} · ${money(c.total, c.currency) ?? "no total"}`);
+    option.value = c.claim_id;
+    return option;
+  }));
+  if (lastClaim) select.value = lastClaim.claim_id;
+  runWhatIf();
+}
+
+document.getElementById("whatif-claim").addEventListener("change", runWhatIf);
+document.getElementById("reset-policy").addEventListener("click", () => {
+  whatIfPolicy = structuredClone(savedPolicy);
+  drawPolicyForm();
+  runWhatIf();
+});
+
+let whatIfTimer = null;
+function runWhatIf() {
+  clearTimeout(whatIfTimer);
+  whatIfTimer = setTimeout(drawWhatIf, 200);  // wait for typing to pause
+}
+
+async function drawWhatIf() {
+  const box = document.getElementById("whatif-result");
+  const claimId = document.getElementById("whatif-claim").value;
+  if (!claimId) {
+    box.replaceChildren(el("div", "Check a receipt first, then come back here.", "empty"));
+    return;
+  }
+  const { claim } = await getJSON("/claims/" + encodeURIComponent(claimId));
+  const simulate = policy => getJSON("/simulate", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ receipt: claim.receipt, policy }),
+  });
+  try {
+    const [current, changed] = await Promise.all([simulate(savedPolicy), simulate(whatIfPolicy)]);
+    const before = new Map(current.checks.map(c => [c.rule, c.result + c.detail]));
+    const changedRules = new Set(changed.checks.filter(c => before.get(c.rule) !== c.result + c.detail).map(c => c.rule));
+
+    const compare = el("div", null, "compare");
+    for (const [title, outcome, highlight] of [["With policy.json", current, null], ["With your limits", changed, changedRules]]) {
+      const column = el("div");
+      const verdict = el("div", null, "verdict " + outcome.status);
+      verdict.append(el("b", STATUS_LABEL[outcome.status]));
+      column.append(el("h3", title), verdict, checksList(outcome.checks, highlight));
+      compare.append(column);
+    }
+    const note = el("p", current.status === changed.status
+      ? "Same decision. Rows that changed are highlighted."
+      : `The decision changes from ${STATUS_LABEL[current.status]} to ${STATUS_LABEL[changed.status]}, with the same receipt and no new Gemini call.`, "hint");
+    box.replaceChildren(compare, note);
+  } catch (error) {
+    box.replaceChildren(el("div", error.message, "error-box"));
+  }
+}
+
+loadKeySetup();
+loadSamples();
+loadPolicy();
+loadSummary();
+refreshCount();
+</script>
+</body>
+</html>

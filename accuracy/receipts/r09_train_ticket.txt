@@ -1,0 +1,11 @@
+SOUTHERN RAIL TRAVELS
+Booking ref: SRT-7Q2K91
+Booked on: 2026-11-29
+Currency: INR
+
+Chennai to Bengaluru, AC chair car   2   1,250.00   2,500.00
+Convenience fee                      1      30.00      30.00
+
+Subtotal                                         2,530.00
+GST on fee 18%                                       5.40
+Total                                            2,535.40

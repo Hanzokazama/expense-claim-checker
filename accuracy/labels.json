@@ -1,0 +1,66 @@
+{
+  "_note": "Correct answers for the made-up receipts in accuracy/receipts. Statuses assume today is 2026-12-07 and the default policy.json.",
+  "today": "2026-12-07",
+  "receipts": {
+    "r01_taxi.txt": {
+      "vendor_name": "Chennai City Cabs", "receipt_number": "CCC-30418", "date": "2026-12-04",
+      "currency": "INR", "category": "travel", "line_item_count": 2,
+      "subtotal": 500.0, "tax": 25.0, "total": 525.0, "status": "approved"
+    },
+    "r02_ddmm_date.txt": {
+      "vendor_name": "Sri Lakshmi Tiffin Centre", "receipt_number": "SLT-1187", "date": "2026-12-05",
+      "currency": "INR", "category": "meals", "line_item_count": 2,
+      "subtotal": 540.0, "tax": 27.0, "total": 567.0, "status": "approved"
+    },
+    "r03_rupee_commas.txt": {
+      "vendor_name": "Hotel Grand Residency", "receipt_number": "GR/2611/0072", "date": "2026-11-20",
+      "currency": "INR", "category": "lodging", "line_item_count": 1,
+      "subtotal": 6500.0, "tax": 780.0, "total": 7280.0, "status": "needs_review"
+    },
+    "r04_usd_software.txt": {
+      "vendor_name": "CloudNote Inc.", "receipt_number": "CN-994021", "date": "2026-12-02",
+      "currency": "USD", "category": "software", "line_item_count": 1,
+      "subtotal": 20.0, "tax": 0.0, "total": 20.0, "status": "needs_review"
+    },
+    "r05_old_receipt.txt": {
+      "vendor_name": "Pageturn Books & Stationery", "receipt_number": "PB-55310", "date": "2026-10-15",
+      "currency": "INR", "category": "office_supplies", "line_item_count": 2,
+      "subtotal": 850.0, "tax": 153.0, "total": 1003.0, "status": "needs_review"
+    },
+    "r06_no_bill_number.txt": {
+      "vendor_name": "Amma Idli Corner", "receipt_number": null, "date": "2026-12-01",
+      "currency": "INR", "category": "meals", "line_item_count": 2,
+      "subtotal": null, "tax": null, "total": 270.0, "status": "approved"
+    },
+    "r07_wrong_total.txt": {
+      "vendor_name": "Office Mart", "receipt_number": "OM-20877", "date": "2026-12-02",
+      "currency": "INR", "category": "office_supplies", "line_item_count": 2,
+      "subtotal": 930.0, "tax": 167.4, "total": 1170.4, "status": "needs_review"
+    },
+    "r08_team_dinner.txt": {
+      "vendor_name": "The Bay Grill", "receipt_number": "BG-6620", "date": "2026-11-30",
+      "currency": "INR", "category": "meals", "line_item_count": 2,
+      "subtotal": 2040.0, "tax": 102.0, "total": 2142.0, "status": "needs_review"
+    },
+    "r09_train_ticket.txt": {
+      "vendor_name": "Southern Rail Travels", "receipt_number": "SRT-7Q2K91", "date": "2026-11-29",
+      "currency": "INR", "category": "travel", "line_item_count": 2,
+      "subtotal": 2530.0, "tax": 5.4, "total": 2535.4, "status": "approved"
+    },
+    "r10_personal_details.txt": {
+      "vendor_name": "QuickPrint Xerox & Binding", "receipt_number": "QP-4471", "date": "2026-12-03",
+      "currency": "INR", "category": "office_supplies", "line_item_count": 2,
+      "subtotal": 340.0, "tax": 61.2, "total": 401.2, "status": "approved"
+    },
+    "r11_software_licence.txt": {
+      "vendor_name": "Zentro Design Tools Pvt Ltd", "receipt_number": "ZDT/2026/1209", "date": "2026-12-06",
+      "currency": "INR", "category": "software", "line_item_count": 1,
+      "subtotal": 8400.0, "tax": 1512.0, "total": 9912.0, "status": "needs_review"
+    },
+    "r12_fuel_slip.txt": {
+      "vendor_name": "Annai Fuel Station", "receipt_number": "TXN 448812", "date": "2026-12-03",
+      "currency": "INR", "category": "travel", "line_item_count": 1,
+      "subtotal": null, "tax": null, "total": 2099.2, "status": "approved"
+    }
+  }
+}

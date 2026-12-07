@@ -1,0 +1,12 @@
+BRIGHT STATIONERS
+Invoice: BS-7781
+Date: 2026-12-03
+Currency: INR
+
+Item                    Qty    Rate     Amount
+Notebooks                 3    400.00   1200.00
+Printer cartridge         1    800.00    800.00
+
+Subtotal                               2000.00
+GST 18%                                 360.00
+TOTAL                                  2400.00

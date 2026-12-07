@@ -1,0 +1,13 @@
+{
+  "currency_allowed": ["INR"],
+  "auto_approve_limit": 5000,
+  "max_age_days": 30,
+  "category_limits": {
+    "meals": 1500,
+    "travel": 10000,
+    "lodging": 8000,
+    "office_supplies": 5000,
+    "software": 10000,
+    "other": 2000
+  }
+}

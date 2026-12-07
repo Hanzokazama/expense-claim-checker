@@ -1,0 +1,12 @@
+CHENNAI CITY CABS
+Trip receipt  No: CCC-30418
+Date: 2026-12-04
+Currency: INR
+
+Airport to Guindy
+Fare                      1 x 450.00    450.00
+Toll                      1 x  50.00     50.00
+
+Subtotal                               500.00
+GST 5%                                  25.00
+Total                                  525.00

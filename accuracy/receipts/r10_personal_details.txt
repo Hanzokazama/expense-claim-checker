@@ -1,0 +1,14 @@
+QUICKPRINT XEROX & BINDING
+Receipt: QP-4471
+Date: 2026-12-03
+Currency: INR
+
+Printing (pages)       120     2.00    240.00
+Spiral binding           2    50.00    100.00
+
+Subtotal                              340.00
+GST 18%                                61.20
+Total                                 401.20
+
+Customer: Priya S, priya.s@example.org, +91 9123456780
+Card: 5555 5555 5555 4444

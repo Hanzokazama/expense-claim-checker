@@ -1,0 +1,15 @@
+ANNAPOORNA RESTAURANT, T Nagar, Chennai
+Bill No: AR-55012
+Date: 2026-12-01
+Currency: INR
+
+Item                    Qty   Rate    Amount
+Meals (full)              2   350.00   700.00
+Filter coffee             1   300.00   300.00
+
+Subtotal                              1000.00
+GST 5%                                  50.00
+TOTAL                                 1050.00
+
+Billed to: Ravi Kumar, ravi.kumar@example.com, 9876543210
+Paid by card 4111 1111 1111 1111

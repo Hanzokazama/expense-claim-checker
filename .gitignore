@@ -1,0 +1,27 @@
+# Secrets and personal data
+.env
+.env.*
+!.env.example
+audit_log.jsonl
+*.jsonl
+/receipts/
+/private/
+/uploads/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+*.egg-info/
+build/
+dist/
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,10 @@
+ZENTRO DESIGN TOOLS PVT LTD
+Tax invoice ZDT/2026/1209
+Invoice date: 06-Dec-2026
+Currency: INR
+
+Zentro Studio, annual licence (1 seat)   1   8,400.00   8,400.00
+
+Taxable value                                      8,400.00
+IGST 18%                                           1,512.00
+Invoice total                                      9,912.00

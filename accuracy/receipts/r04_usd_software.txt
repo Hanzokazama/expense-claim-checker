@@ -1,0 +1,10 @@
+CloudNote Inc.
+Receipt #CN-994021
+Date paid: December 2, 2026
+
+Description                Qty    Unit price    Amount
+CloudNote Pro (monthly)      1       $20.00     $20.00
+
+Subtotal                                        $20.00
+Tax                                              $0.00
+Total paid (USD)                                $20.00
